@@ -1,0 +1,10 @@
+anthropic==2.20.0
+duckdb==2.0.1
+mcp==2.3.0
+matplotlib==3.11.2
+pytz
+pytest==9.2.0
+# Only needed to re-export the marts from BigQuery
+google-cloud-bigquery
+pyarrow
+db-dtypes

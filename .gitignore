@@ -1,0 +1,9 @@
+data/*.duckdb
+logs/
+charts/
+.venv/
+__pycache__/
+.pytest_cache/
+_old/
+set_env.ps1
+.env
