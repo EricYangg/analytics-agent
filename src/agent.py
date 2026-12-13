@@ -1,4 +1,4 @@
-"""The agent loop. YOU WRITE run_agent.
+"""The agent loop: ask the model, run its tools, repeat.
 
 Run:  python -m src.agent "Which product type earns the most?"
 """
@@ -92,32 +92,46 @@ def run_agent(question: str, client=None, model: str = MODEL,
     trace = trace or Trace()
     system = system_prompt()
 
-    # TODO 1: messages = a list holding one user message with the question.
-    #         Also start two counters for input and output tokens.
+    messages = [{"role": "user", "content": question}]
+    input_tokens = output_tokens = 0
 
-    # TODO 2: for step in range(1, max_steps + 1):
+    for step in range(1, max_steps + 1):
+        response = client.messages.create(
+            model=model,
+            max_tokens=4000,
+            system=system,
+            tools=TOOLS,
+            messages=messages,
+        )
+        input_tokens += response.usage.input_tokens
+        output_tokens += response.usage.output_tokens
+        trace.log("model", step=step, stop_reason=response.stop_reason,
+                  input_tokens=response.usage.input_tokens,
+                  output_tokens=response.usage.output_tokens)
+        
+        messages.append({"role": "assistant", "content": response.content})
 
-    #   TODO 3: response = client.messages.create(model=..., max_tokens=4000,
-    #           system=..., tools=TOOLS, messages=messages)
-    #           Add response.usage.input_tokens / output_tokens to your counters.
-    #           trace.log("model", step=..., stop_reason=..., input_tokens=..., output_tokens=...)
+        if response.stop_reason != "tool_use":
+            answer = "".join(block.text for block in response.content if block.type == "text")
+            status = "done" if response.stop_reason == "end_turn" else response.stop_reason
+            return {"answer": answer, "status": status, "steps": step,
+                    "input_tokens": input_tokens, "output_tokens": output_tokens}
 
-    #   TODO 4: append {"role": "assistant", "content": response.content} to messages.
-    #           Append the WHOLE content list, unchanged.
+        results = []
+        for block in response.content:
+            if block.type == "tool_use":
+                result = execute_tool(block.name, block.input)
+                trace.log("tool", step=step, name=block.name, args=block.input, result=result)
+                results.append({
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": json.dumps(result),
+                    "is_error": "error" in result,
+                })
+        messages.append({"role": "user", "content": results})
 
-    #   TODO 5: if response.stop_reason is not "tool_use", you are finished.
-    #           Join the .text of every block whose .type == "text".
-    #           status is "done" for "end_turn", otherwise the stop_reason itself.
-
-    #   TODO 6: otherwise, for every block with .type == "tool_use":
-    #             result = execute_tool(block.name, block.input)
-    #             trace.log("tool", step=..., name=..., args=..., result=...)
-    #             collect {"type": "tool_result", "tool_use_id": block.id,
-    #                      "content": json.dumps(result), "is_error": "error" in result}
-    #           Then append ONE user message whose content is that whole list.
-
-    # TODO 7: if the loop ends without returning, the step limit was hit.
-    raise NotImplementedError
+    return {"answer": "", "status": "step_limit", "steps": max_steps,
+            "input_tokens": input_tokens, "output_tokens": output_tokens}
 
 
 def main() -> None:
