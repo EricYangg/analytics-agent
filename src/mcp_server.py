@@ -1,4 +1,4 @@
-"""MCP server that offers the SQL tool to any MCP client. YOU WRITE the TODOs.
+"""MCP server that offers the SQL tool to any MCP client.
 
 Never print() in this file: with stdio, stdout carries the protocol messages.
 """
@@ -15,12 +15,15 @@ from src.schema import schema_text
 
 mcp = MCPServer("store-analytics")
 
-# TODO 1: a tool. Decorate a function with @mcp.tool()
-#         def run_sql(query: str) -> dict:
-#         Its docstring is the description the model reads. Return tools.run_sql(query).
+@mcp.tool()
+def run_sql(query: str) -> dict:
+    """Run one read-only SELECT query"""
+    return tools.run_sql(query)
 
-# TODO 2: a resource. Decorate with @mcp.resource("schema://warehouse")
-#         def warehouse_schema() -> str:  return schema_text()
+@mcp.resource("schema://warehouse")
+def warehouse_schema() -> str:
+    return schema_text()
+
 
 if __name__ == "__main__":
     mcp.run()  # stdio transport
