@@ -13,4 +13,4 @@ async def offered():
 
 
 def test_server_offers_one_tool_and_one_resource():
-    assert asyncio.run(offered()) == (["run_sql"], ["schema://warehouse"])
+    assert asyncio.run(offered()) == (["run_sql", "list_metrics", "get_metric", "export_csv"], ["schema://warehouse"])

@@ -16,6 +16,8 @@ from src.chart import make_chart
 from src.schema import schema_text
 from src.tools import DB_PATH, run_sql
 from src.trace import Trace, cost_usd
+from src.metrics import get_metric, list_metrics
+from src.export import export_csv
 
 MODEL = os.environ.get("AGENT_MODEL", "claude-haiku-5-5")
 MAX_STEPS = 8
@@ -47,6 +49,34 @@ TOOLS = [
             "required": ["title", "labels", "values"],
         },
     },
+    {
+        "name": "list_metrics",
+        "description": "List the official business metrics and their definitions.",
+        "input_schema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "get_metric",
+        "description": "Get one metric's official definition and SQL. Call this before calculating "
+        "a business metric, then add any date filter or grouping to that SQL.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"name": {"type": "string", "description": "A name from list_metrics"}},
+            "required": ["name"],
+        },
+    },
+    {
+        "name": "export_csv",
+        "description": "Save the rows of a SELECT query to a CSV file. Use only when the user asks "
+        "for a file, export, CSV or spreadsheet.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "A single SELECT query"},
+                "filename": {"type": "string", "description": "Short name without extension"},
+            },
+            "required": ["query", "filename"],
+        },
+    },
 ]
 
 
@@ -68,7 +98,7 @@ def system_prompt(schema: str | None = None) -> str:
 
 def execute_tool(name: str, args: dict) -> dict:
     """Run one tool. Failures come back as data, so the model can read them and recover."""
-    functions = {"run_sql": run_sql, "make_chart": make_chart}
+    functions = {"run_sql": run_sql, "make_chart": make_chart, "list_metrics": list_metrics, "get_metric": get_metric, "export_csv": export_csv}
     if name not in functions:
         return {"error": f"unknown tool: {name}"}
     try:

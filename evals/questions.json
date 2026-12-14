@@ -27,6 +27,13 @@
     "reference_sql": "select sum(subtotal_amount) from fct_orders where order_date >= '2025-11-01' and order_date < '2025-12-01'"
   },
   {
+    "id": "gross_sales",
+    "question": "What were gross sales in October 2026?",
+    "expected": 282046.0,
+    "tolerance": 0.5,
+    "reference_sql": "select sum(subtotal_amount + discount_amount) from fct_orders where order_date >= '2026-10-01' and order_date < '2026-11-01'"
+  },
+  {
     "id": "refund_rate",
     "question": "What percent of all orders were refunded, fully or partly?",
     "expected": 5.05,

@@ -9,7 +9,7 @@ from src.trace import Trace
 
 def test_session_offers_server_and_local_tools():
     with mcp_session() as options:
-        assert [t["name"] for t in options["tools"]] == ["run_sql", "make_chart"]
+        assert [t["name"] for t in options["tools"]] == ["run_sql", "list_metrics", "get_metric", "export_csv", "make_chart"]
         assert "fct_orders" in options["system"]
 
 

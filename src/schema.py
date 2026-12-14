@@ -7,8 +7,7 @@ from src.tools import DB_PATH
 NOTES = """
 Notes:
 - One row per order in fct_orders. One row per order line in fct_order_lines.
-- Net revenue = sum(subtotal_amount) on fct_orders: after discounts, before tax.
-- refund_amount includes tax. Never subtract it from net revenue.
+- Business metrics have official definitions. Use get_metric before calculating one.
 - order_date is the local Toronto date. Use it for anything about days, months or years.
 - Guest orders have a null customer_id.
 - dim_customers.lifetime_orders is 0 for customers who never ordered.

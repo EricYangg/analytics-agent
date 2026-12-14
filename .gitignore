@@ -1,6 +1,7 @@
 data/*.duckdb
 logs/
 charts/
+exports/
 .venv/
 __pycache__/
 .pytest_cache/
