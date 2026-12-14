@@ -1,0 +1,44 @@
+[
+  {
+    "name": "net_revenue",
+    "definition": "Order subtotal after discounts and before tax. Refunds are not subtracted. Filter by order_date for a period.",
+    "sql": "select sum(subtotal_amount) as net_revenue from fct_orders",
+    "owner": "Eric"
+  },
+  {
+    "name": "gross_sales",
+    "definition": "Item price times quantity, before discounts and tax. Refunds are not subtracted. Filter by order_date for a period.",
+    "sql": "select sum(subtotal_amount + discount_amount) as gross_sales from fct_orders",
+    "owner": "Eric"
+  },
+  {
+    "name": "order_count",
+    "definition": "Number of orders, including refunded and guest orders. Filter by order_date for a period.",
+    "sql": "select count(*) as order_count from fct_orders",
+    "owner": "Eric"
+  },
+  {
+    "name": "average_order_value",
+    "definition": "Net revenue divided by number of orders, so it is before tax. Filter by order_date for a period. Round only at the end.",
+    "sql": "select round(avg(subtotal_amount), 2) as average_order_value from fct_orders",
+    "owner": "Eric"
+  },
+  {
+    "name": "refund_rate",
+    "definition": "Percent of orders refunded, fully or partly. A period filter uses the order date, not the refund date.",
+    "sql": "select round(100.0 * sum(case when is_refunded then 1 else 0 end) / count(*), 2) as refund_rate_percent from fct_orders",
+    "owner": "Eric"
+  },
+  {
+    "name": "customers_never_ordered",
+    "definition": "Registered customers with no orders. Guest orders have no customer record.",
+    "sql": "select count(*) as customers_never_ordered from dim_customers where lifetime_orders = 0",
+    "owner": "Eric"
+  },
+  {
+    "name": "refund_amount",
+    "definition": "Total refunded, including tax. Never subtract it from net revenue. A period filter uses the order date, not the refund date.",
+    "sql": "select sum(refund_amount) as refund_amount from fct_orders",
+    "owner": "Eric"
+  }
+]
