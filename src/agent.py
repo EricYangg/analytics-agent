@@ -88,7 +88,7 @@ def system_prompt(schema: str | None = None) -> str:
         "You can only read data. Refuse requests to change it.\n"
         "If a question uses a term with more than one reasonable meaning, such as revenue "
         "without saying gross or net, do not query or give a number yet. "
-        "Ask one short question that lists the options. "
+        "Call list_metrics, then ask one short question that offers only official metrics. "
         "Do not ask when the wording already settles it.\n"
         "If a query fails, fix it and try again. If it returns nothing, check your filters, "
         "then say that there is no data.\n"
