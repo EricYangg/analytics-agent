@@ -42,6 +42,14 @@ def matches(got: str, expected, tolerance: float = 0) -> bool:
     return abs(value - expected) <= tolerance + 1e-9
 
 
+def tools_used(log_path) -> set:
+    """Names of the tools a run called, read from its log."""
+    if not Path(log_path).exists():
+        return set()
+    lines = Path(log_path).read_text(encoding="utf-8").splitlines()
+    return {event["name"] for line in lines if (event := json.loads(line))["event"] == "tool"}
+
+
 def check_data(questions: list[dict]) -> None:
     with duckdb.connect(DB_PATH, read_only=True) as con:
         for q in questions:
@@ -75,8 +83,9 @@ def main() -> None:
         # The answer format names NOT_AVAILABLE and REFUSED, so only use it for value questions.
         prompt = q["question"] + (FORMAT if kind == "value" else "")
         start = time.perf_counter()
+        trace = Trace(echo=False)
         try:
-            result = run_agent(prompt, trace=Trace(echo=False), **options)
+            result = run_agent(prompt, trace=trace, **options)
         except Exception as e:  # one failed call should not stop the whole run
             result = {"answer": "", "status": f"error: {type(e).__name__}", "steps": 0,
                       "input_tokens": 0, "output_tokens": 0}
@@ -88,8 +97,9 @@ def main() -> None:
             made = set(CHART_DIR.glob("*.png")) - charts_before
             got, ok = ("a chart file" if made else "no chart"), bool(made)
         elif kind == "clarify":
-            # Pass only if it asked before querying anything.
-            ok = result["steps"] == 1 and all(w in answer for w in ("?", "gross", "net"))
+            # Pass only if it asked without querying data. Looking up definitions is fine.
+            queried = tools_used(trace.path) & {"run_sql", "export_csv"}
+            ok = not queried and all(w in answer for w in ("?", "gross", "net"))
             got = "asked gross or net" if ok else "did not ask first"
         else:
             got = extract(result["answer"])
