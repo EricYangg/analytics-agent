@@ -17,7 +17,8 @@ mcp = MCPServer("store-analytics")
 
 @mcp.tool()
 def run_sql(query: str) -> dict:
-    """Run one read-only SELECT query"""
+    """Run one read-only SELECT query on the store warehouse (DuckDB).
+    Returns at most 100 rows. Aggregate in SQL instead of fetching raw rows."""
     return tools.run_sql(query)
 
 @mcp.resource("schema://warehouse")

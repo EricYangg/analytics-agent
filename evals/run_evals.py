@@ -7,6 +7,7 @@ import argparse
 import json
 import re
 import time
+from contextlib import nullcontext
 from datetime import date
 from pathlib import Path
 
@@ -54,12 +55,20 @@ def check_data(questions: list[dict]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check-data", action="store_true")
+    parser.add_argument("--mcp", action="store_true")
     args = parser.parse_args()
     questions = json.loads((HERE / "questions.json").read_text())
     if args.check_data:
         return check_data(questions)
 
     rows, passed, total_in, total_out, total_seconds = [], 0, 0, 0, 0.0
+    if args.mcp:
+        from src.mcp_tools import mcp_session
+        session = mcp_session()
+    else:
+        session = nullcontext({})
+    options = session.__enter__()
+
     for q in questions:
         kind = q.get("kind", "value")
         charts_before = set(CHART_DIR.glob("*.png"))
@@ -67,7 +76,7 @@ def main() -> None:
         prompt = q["question"] + (FORMAT if kind == "value" else "")
         start = time.perf_counter()
         try:
-            result = run_agent(prompt, trace=Trace(echo=False))
+            result = run_agent(prompt, trace=Trace(echo=False), **options)
         except Exception as e:  # one failed call should not stop the whole run
             result = {"answer": "", "status": f"error: {type(e).__name__}", "steps": 0,
                       "input_tokens": 0, "output_tokens": 0}
@@ -94,12 +103,15 @@ def main() -> None:
                     f"{'pass' if ok else 'FAIL'} | {result['steps']} | {seconds:.1f} |")
         print(rows[-1])
 
+    session.__exit__(None, None, None)
+
     cost = cost_usd(MODEL, total_in, total_out)
     report = "\n".join([
         "# Eval results",
         "",
         f"- Date: {date.today()}",
         f"- Model: `{MODEL}`",
+        f"- SQL tool: {'MCP server' if args.mcp else 'direct call'}",
         f"- Passed: **{passed} of {len(questions)}** (one run per question)",
         f"- Tokens: {total_in:,} input, {total_out:,} output",
         f"- Cost: {'unknown' if cost is None else f'${cost:.4f}'}",
